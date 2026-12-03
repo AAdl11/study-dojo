@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ch16 睡前聽</title>
+<meta name="description" content="PSYC 4 第 16 章 精神病理學 睡前聽讀 Dojo">
+<meta name="theme-color" content="#0b0d12">
+<style>
+/* 睡前用：一律深色、字大、按鈕大。正在念的那一站亮起來。 */
+:root{
+  --bg:#0b0d12; --card:#151922; --fg:#eef1f5; --muted:#a7b0bd; --line:#2b3240;
+  --accent:#f0a25e; --accent-fg:#16100a; --accent-soft:#3a2a1c; --en:#9cc8f0; --lab:#d9b98f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  font-size:21px;line-height:1.7}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 120px max(16px,env(safe-area-inset-left))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 12px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;line-height:1.3;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:17px;margin:0 0 10px}
+a.back{color:var(--muted);font-size:17px}
+button{font:inherit;cursor:pointer;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:12px;min-height:52px;padding:8px 14px}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#sleep{display:block;width:100%;min-height:76px;font-size:24px;font-weight:700;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);margin:4px 0 10px}
+#sleep small{display:block;font-size:16px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.row .lab{width:100%;color:var(--muted);font-size:16px;margin:2px 0 -2px}
+.row button{flex:1 1 0;min-width:0;font-size:18px}
+.row button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.nav button{flex:0 0 auto;min-width:64px}
+.nav #pause{flex:1 1 auto}
+#status{color:var(--muted);font-size:16px;margin:6px 0 0;min-height:1.5em}
+#voices{color:var(--muted);font-size:14px;margin:2px 0 0}
+main{display:flex;flex-direction:column;gap:16px;margin-top:18px}
+.st{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.st.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.st h2{font-size:22px;margin:0 0 6px;color:var(--accent);line-height:1.4}
+.st h2 .n{color:var(--muted);font-size:17px;font-weight:400;margin-right:6px}
+.st p{margin:6px 0}
+.st .k{display:inline-block;color:var(--lab);font-size:16px;font-weight:700;margin-right:6px}
+.st .en{color:var(--en);font-size:19px;line-height:1.6;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.st .sum{font-weight:700}
+.note{color:var(--muted);font-size:16px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="./">← 回模擬考首頁</a>
+  <h1>PSYC 4 第 16 章 精神病理學 睡前聽</h1>
+  <p class="sub">一種疾病一站：小故事、腦區或神經傳導物質、治療、一句話總結。範圍是畫線清單第 28 項（課本 p.511–542）。</p>
+  <button id="sleep">🌙 睡前模式：從頭連續播放<small>播完會自己停</small></button>
+  <div class="row" id="langRow">
+    <span class="lab">要聽什麼</span>
+    <button data-lang="zh">只聽中文</button>
+    <button data-lang="both" aria-pressed="true">中文接英文</button>
+    <button data-lang="en">只聽英文</button>
+  </div>
+  <div class="row" id="rateRow">
+    <span class="lab">速度</span>
+    <button data-rate="0.8">慢</button>
+    <button data-rate="1" aria-pressed="true">一般</button>
+    <button data-rate="1.2">稍快</button>
+  </div>
+  <div class="row nav">
+    <button id="prev" aria-label="上一站">⏮</button>
+    <button id="pause">▶ 播放</button>
+    <button id="next" aria-label="下一站">⏭</button>
+  </div>
+  <p id="status">點任何一站，就從那一站開始念。</p>
+  <p id="voices"></p>
+</header>
+<main id="list"></main>
+<p class="note">沒有聲音的話：iPhone 請關掉靜音開關、把音量調大；Android 請用 Chrome 打開，調大「媒體」音量。中文聲音會優先用台灣（zh-TW），沒有的話改用其他中文聲音。</p>
+</div>
+
+<script>
+const D = [
+{t:"開場：什麼叫精神疾患",
+ zh:{story:"阿明很安靜，不愛熱鬧，但工作和生活都過得很好。小華也很安靜，可是已經好幾個月沒辦法上班，吃不下也睡不著。兩個人都跟別人不一樣，誰才算有精神疾患？",
+     brain:"DSM-5-TR 的定義：精神疾患 mental disorder 是一組症候群，在認知 cognition、情緒調節 emotion regulation 或行為 behavior 上，有臨床上顯著的困擾，而且反映心理、生物或發展歷程的功能失調 dysfunction。這一章的疾病，幾乎都沒有客觀的生物檢驗，診斷靠的是行為症狀。",
+     treat:"這一章每一種疾病，都照同一個順序記：症狀、腦部的差異、治療。",
+     sum:"只是跟別人不一樣不算；要有臨床上顯著的困擾，加上功能失調，才是精神疾患。"},
+ en:{story:"Ming is quiet and avoids crowds, but his work and life go well. Hua is quiet too, but for months she has not been able to work, eat, or sleep. Both are different from most people. Which one has a mental disorder?",
+     brain:"In the DSM-5-TR, a mental disorder is a syndrome with clinically significant disturbance in cognition, emotion regulation, or behavior that reflects a dysfunction in psychological, biological, or developmental processes. There are almost no objective biological tests, so diagnosis is based on behavior.",
+     treat:"For each disorder in this chapter, remember three things in order: symptoms, brain differences, and treatment.",
+     sum:"Being different is not enough. A disorder means clinically significant disturbance plus dysfunction."}},
+
+{t:"自閉症類群障礙 autism spectrum disorder（ASD）",
+ zh:{story:"三歲的小宇，叫他名字很少回頭，跟人講話也不會一來一往。他可以花一整個下午把玩具車排成一直線，只要有人動了順序，他就大哭。",
+     brain:"自閉症有兩大缺損領域：第一是社交溝通與互動 social communication and interaction；第二是侷限、重複的行為、興趣或活動 restricted, repetitive behaviors。腦部發育在幼兒期異常加速，所以腦變大，之後進入減速期。",
+     treat:"通常用應用行為分析 applied behavior analysis，簡稱 ABA：越早開始越好，強度要高，佔掉孩子大部分清醒的時間。沒有任何藥物能改善核心問題，也就是社交連結和儀式化的行為。",
+     sum:"自閉症：兩大缺損，幼兒期腦長太快，治療靠 ABA，藥物改善不了核心症狀。"},
+ en:{story:"Three-year-old Leo rarely turns when someone calls his name, and he does not take turns in conversation. He spends a whole afternoon lining up toy cars, and he cries if anyone changes the order.",
+     brain:"ASD has deficits in two areas: social communication and interaction, and restricted, repetitive behaviors, interests, or activities. The brain grows unusually fast in early childhood, becomes enlarged, and then slows down.",
+     treat:"The usual treatment is applied behavior analysis, or ABA, started early and given for most of the child's waking hours. No medication improves the core problems of social relating and ritual behavior.",
+     sum:"Two core deficits, early brain overgrowth, ABA as treatment, and no medication for the core symptoms."}},
+
+{t:"注意力不足過動症 ADHD",
+ zh:{story:"十歲的小傑，上課眼睛一直飄向窗外，作業寫到一半就跑去做別的事；老師問題還沒講完，他就搶著回答。",
+     brain:"症狀有三類：注意力不足 inattentiveness、衝動 impulsivity、過動 hyperactivity。可以只有注意力不足就診斷。需要衝動控制 impulse control 的時候，右下額葉 right inferior frontal lobe，還有它跟紋狀體 striatum 的連結，活化不足。",
+     treat:"最常用的是興奮劑 stimulants。Methylphenidate，也就是利他能 Ritalin，是多巴胺再回收抑制劑 dopamine reuptake inhibitor，讓突觸裡的多巴胺留得更久。",
+     sum:"ADHD：右下額葉的煞車不夠力，治療用興奮劑，Ritalin 擋住多巴胺回收。"},
+ en:{story:"Ten-year-old Jake keeps looking out the window in class, drops his homework halfway to do something else, and blurts out answers before the teacher finishes the question.",
+     brain:"ADHD symptoms are inattentiveness, impulsivity, and hyperactivity, and a person can be diagnosed with inattentiveness alone. During impulse control tasks, the right inferior frontal lobe and its links to the striatum are underactive.",
+     treat:"The most common drugs are stimulants. Methylphenidate, sold as Ritalin, is a dopamine reuptake inhibitor, so dopamine stays in the synapse longer.",
+     sum:"Weak braking in the right inferior frontal lobe, treated with stimulants like Ritalin."}},
+
+{t:"思覺失調症 schizophrenia",
+ zh:{story:"二十三歲的大偉，最近堅信鄰居在監視他，還聽到別人聽不到的聲音在罵他。同時他對什麼都提不起勁，臉上沒有表情，也不再跟朋友出門。",
+     brain:"正性症狀 positive symptoms 是不該有卻多出來的，例如幻覺 hallucinations、妄想 delusions。負性症狀 negative symptoms 是該有的行為不見了，例如情緒平淡、沒有動機、社交退縮。腦部最大的差異是腦室 ventricles 變大。多巴胺假說 dopamine hypothesis：安非他命、古柯鹼、治療帕金森的 L-dopa 都是多巴胺促效劑，會造成類似正性症狀的精神病。",
+     treat:"抗精神病藥 antipsychotics 是多巴胺拮抗劑，阻斷 D2 多巴胺受體。舊藥主要壓下正性症狀，但它也擋住控制動作系統的多巴胺受體，長期吃常出現遲發性運動不能 tardive dyskinesia，就是顫抖和不自主的動作，尤其在臉和舌頭。現在一半以上的病人用第二代抗精神病藥 second-generation antipsychotics，除了正性症狀，也能減少負性和認知症狀。",
+     sum:"思覺失調：腦室變大，多巴胺太多，藥物擋 D2，長期要小心遲發性運動不能。"},
+ en:{story:"Twenty-three-year-old David is sure the neighbors are spying on him, and he hears voices insulting him that no one else hears. He has also lost interest in everything, shows little emotion, and has stopped seeing friends.",
+     brain:"Positive symptoms are behaviors that should not be there, like hallucinations and delusions. Negative symptoms are normal behaviors that are missing, like flat emotion, low motivation, and social withdrawal. The biggest brain difference is enlarged ventricles. The dopamine hypothesis is supported by dopamine agonists such as amphetamine, cocaine, and L-dopa, which can cause psychosis that looks like positive symptoms.",
+     treat:"Antipsychotics block the D2 dopamine receptor. Because they also block dopamine in the movement system, long-term use often causes tardive dyskinesia, with tremors and involuntary movements, especially in the face and tongue. Today more than half of patients take second-generation antipsychotics, which also reduce negative and cognitive symptoms.",
+     sum:"Enlarged ventricles, too much dopamine, D2 blockers, and watch for tardive dyskinesia."}},
+
+{t:"雙極性疾患 bipolar disorder",
+ zh:{story:"美玲有一個禮拜幾乎沒睡，覺得自己什麼都辦得到，一天之內刷卡買了三台電腦，講話快到朋友插不上嘴。幾個月後，她卻陷入低潮，連床都起不來。",
+     brain:"一生中至少有一次躁期 mania，就符合雙極性疾患；躁期前後常常有一段憂鬱，但憂鬱不是必要條件。患者前扣帶皮質 anterior cingulate cortex，簡稱 ACC，和海馬迴 hippocampus 的灰質 gray matter，比健康的人少。",
+     treat:"主要的治療是鋰鹽 lithium carbonate。它怎麼穩定情緒，到現在還不清楚。鋰鹽有毒性、副作用也不舒服，很多病人會自己停藥，這時就改用其他藥，例如抗痙攣類的情緒穩定劑。",
+     sum:"雙極性：一次躁期就算，ACC 和海馬迴灰質少，鋰鹽最主要但病人常停藥。"},
+ en:{story:"For a week Mei barely sleeps. She feels she can do anything, buys three computers in one day, and talks so fast her friends cannot get a word in. A few months later she sinks so low she cannot get out of bed.",
+     brain:"Bipolar disorder needs at least one lifetime episode of mania, which is often before or after a period of depression. Patients have less gray matter in the anterior cingulate cortex, or ACC, and in the hippocampus than healthy people.",
+     treat:"The main treatment is lithium carbonate, and no one is sure how it stabilizes mood. Its toxicity and side effects lead many patients to stop taking it, and then doctors switch to other drugs such as anticonvulsant mood stabilizers.",
+     sum:"One manic episode is enough, less gray matter in the ACC and hippocampus, and lithium is the main drug."}},
+
+{t:"重度憂鬱症 major depressive disorder（MDD）",
+ zh:{story:"志明這三個禮拜每天都很沉重，以前最愛的籃球也不想打了。晚上躺在床上，一直重複想自己哪裡做錯，覺得自己沒有價值。",
+     brain:"診斷：普遍的悲傷持續至少兩週 at least 2 weeks。海馬迴 hippocampus 體積變小，皮質變薄，最明顯在眼眶額葉皮質 orbitofrontal cortex。預設模式網路 default mode network，簡稱 DMN，過度活躍，跟反芻 rumination 有關；負責做事的額頂網路 frontoparietal network 反而活動不足。過去的單胺假說 monoamine hypothesis 說是血清素不足，但大型回顧找不到憂鬱症患者血清素減少的證據。",
+     treat:"最常見的治療是抗憂鬱藥 antidepressants，例如選擇性血清素回收抑制劑 SSRIs，和血清素與正腎上腺素回收抑制劑 SNRIs。",
+     sum:"憂鬱：至少兩週，海馬迴小，DMN 太吵一直反芻，最常用 SSRI，但「血清素不平衡」沒有證據支持。"},
+ en:{story:"For three weeks James has felt heavy every day. He no longer wants to play basketball, which he used to love, and at night he keeps replaying what he did wrong and feels worthless.",
+     brain:"A major depressive episode means pervasive sadness lasting at least two weeks. The hippocampus is smaller, and the cortex is thinner, most of all the orbitofrontal cortex. The default mode network is overactive, which fits with rumination, while the frontoparietal network is underactive. The old monoamine idea blamed low serotonin, but a large review found no evidence of reduced serotonin in MDD.",
+     treat:"The most common treatment is antidepressant medication, such as SSRIs and SNRIs.",
+     sum:"Two weeks of sadness, a smaller hippocampus, an overactive default mode network, and SSRIs as the usual treatment."}},
+
+{t:"焦慮症與恐慌症 anxiety disorders, panic disorder",
+ zh:{story:"佳慧在捷運上突然心跳狂飆、喘不過氣，覺得自己快死了。之後一個多月，她一直擔心會再發作，乾脆不敢再搭捷運。",
+     brain:"焦慮症的共同核心是焦慮 anxiety：預期危險時出現的強烈負面情緒。恐慌症 panic disorder 是反覆的恐慌發作 panic attacks，之後至少一個月擔心再發作，或改變行為來避免發作。GABA 是腦裡的抑制性神經傳導物質，像煞車。",
+     treat:"酒精和苯二氮平類藥物 benzodiazepines，都是靠增強 GABA 的抑制作用來抗焦慮。",
+     sum:"恐慌症：反覆發作，再加一個月的擔心或迴避；GABA 是焦慮的煞車，苯二氮平把煞車加強。"},
+ en:{story:"On the train, Grace's heart suddenly races, she cannot breathe, and she feels she is about to die. For over a month afterward she keeps worrying it will happen again, and she stops taking the train.",
+     brain:"All anxiety disorders share anxiety, a strong negative feeling that comes when we expect danger. Panic disorder means repeated panic attacks followed by at least a month of worrying about another attack or changing behavior to avoid one. GABA is the brain's main inhibitory neurotransmitter, like a brake.",
+     treat:"Alcohol and benzodiazepines both reduce anxiety by making GABA's inhibition stronger.",
+     sum:"Repeated attacks plus a month of worry, and benzodiazepines calm anxiety by boosting GABA."}},
+
+{t:"強迫症 obsessive-compulsive disorder（OCD）",
+ zh:{story:"志豪出門前要回頭檢查瓦斯十幾次。他明知道已經關好了，腦子裡還是一直冒出「萬一沒關」的念頭，不檢查就全身不對勁。",
+     brain:"強迫思考 obsessions 是反覆、侵入的念頭；強迫行為 compulsions 是一再重複的動作，可以只有其中一種，也可以兩種都有。額葉紋狀體迴路 frontostriatal circuits 包括眼眶額葉、前扣帶皮質和基底核 basal ganglia，負責目標導向的行為。直接路徑 direct pathway 太活躍，可能就造成強迫症狀。",
+     treat:"通常用抗憂鬱藥，特別是 SSRIs。認知行為治療 cognitive-behavioral therapy，簡稱 CBT，也有效，而且在基底核造成的變化，跟藥物治療一樣。",
+     sum:"強迫症：額葉紋狀體的直接路徑油門踩太大，SSRI 和 CBT 都能改變基底核。"},
+ en:{story:"Before leaving home, Howard goes back to check the stove more than ten times. He knows it is off, but the thought \"what if it isn't\" keeps coming back, and he feels wrong until he checks.",
+     brain:"Obsessions are repetitive, intrusive thoughts, and compulsions are repeated actions; a person may have one or both. The frontostriatal circuits, which include the orbitofrontal cortex, the anterior cingulate cortex, and the basal ganglia, guide goal-directed behavior. Too much activity in the direct pathway may produce OCD symptoms.",
+     treat:"OCD is usually treated with antidepressants, especially SSRIs. Cognitive-behavioral therapy also works, and it causes the same changes in the basal ganglia as the drugs.",
+     sum:"An overactive direct pathway, treated with SSRIs or CBT, which change the basal ganglia in the same way."}},
+
+{t:"創傷後壓力症 posttraumatic stress disorder（PTSD）",
+ zh:{story:"退伍的建國，在超市聽到東西掉在地上的巨響，立刻趴下，腦中又看到戰場的畫面。晚上常常夢到同一場爆炸，所以他開始避開人多又吵的地方。",
+     brain:"經歷創傷後，出現再經驗 re-experiencing：反覆夢到創傷事件，還有鮮明、侵入的記憶，也就是閃回 flashbacks。海馬迴 hippocampus 比受過創傷但沒發病的人小；雙胞胎研究顯示，海馬迴小可能是創傷前就有的危險因子 risk factor。面對威脅的刺激時，前扣帶皮質 ACC 活化比較少，比較難幫杏仁核踩煞車。",
+     treat:"治療指引以心理治療為主，通常是認知行為治療 CBT，可以搭配暴露療法 exposure therapy。核准用在 PTSD 的兩種 SSRI，效果有限。",
+     sum:"PTSD：海馬迴小、ACC 不夠力，治療以 CBT 為主，藥物效果有限。"},
+ en:{story:"Army veteran Ken hears something crash to the floor in a grocery store and drops to the ground, seeing the battlefield again. At night he often dreams of the same explosion, so he starts avoiding loud, crowded places.",
+     brain:"After trauma, people with PTSD re-experience it through recurring dreams and vivid, intrusive memories called flashbacks. Their hippocampus is smaller than in trauma-exposed people without PTSD, and twin studies suggest a small hippocampus may be a risk factor that was there before the trauma. Facing threats, they show less activation in the anterior cingulate cortex, which makes it harder to calm the amygdala.",
+     treat:"Treatment guidelines put psychotherapy first, usually cognitive-behavioral therapy, with or without exposure therapy. The two SSRIs approved for PTSD give only limited benefit.",
+     sum:"A smaller hippocampus, a weaker ACC response, and CBT as the main treatment."}},
+
+{t:"反社會人格障礙 antisocial personality disorder（ASPD）",
+ zh:{story:"阿凱從小就常偷東西、說謊，長大後騙了朋友的錢也毫無愧疚，被抓到時只覺得是對方太笨。",
+     brain:"ASPD 的核心是普遍地漠視、侵犯他人的權利。心理病態 psychopathy 是缺乏罪惡感、同理心和正常的情緒反應，會操弄別人來達到自己的目的。大多數心理病態的人符合 ASPD，但反過來不成立。做看臉的作業時，心理病態的人杏仁核 amygdala 活動降低，ASPD 的人反而升高。前額葉 prefrontal cortex 體積和活動降低，是反社會行為最常被重複驗證的發現。",
+     treat:"沒有任何藥物能治療 ASPD 整體，只能用藥物緩解或控制個別的症狀。",
+     sum:"反社會人格：前額葉小又不活躍；看臉時心理病態杏仁核低、ASPD 高；沒有治療整體的藥。"},
+ en:{story:"Since childhood Kai has stolen and lied. As an adult he cheats a friend out of money with no guilt at all, and when caught he only thinks the friend was stupid.",
+     brain:"ASPD is a pervasive pattern of disregarding and violating the rights of others. Psychopathy means lacking guilt, empathy, and normal emotional responses, and using people to reach one's goals. Most people with psychopathy meet the criteria for ASPD, but not the other way around. During face tasks, the amygdala is less active in psychopathy but more active in ASPD. A smaller, less active prefrontal cortex is the most replicated finding for antisocial behavior.",
+     treat:"No medication treats ASPD as a whole. Drugs are only used to ease or control particular symptoms.",
+     sum:"A smaller, quieter prefrontal cortex, opposite amygdala patterns in psychopathy and ASPD, and no medication for the whole disorder."}},
+
+{t:"睡前最後一句",
+ zh:{story:"今天走過九站：自閉症、ADHD、思覺失調、雙極性、憂鬱、恐慌、強迫、PTSD、反社會人格。",
+     brain:"腦的關鍵字：自閉症腦長太快；ADHD 右下額葉不夠力；思覺失調腦室大、多巴胺多；雙極性 ACC 和海馬迴灰質少；憂鬱 DMN 太吵；焦慮看 GABA；強迫症直接路徑太強；PTSD 海馬迴小；反社會前額葉小。",
+     treat:"治療的關鍵字：ABA、Ritalin、擋 D2、鋰鹽、SSRI、苯二氮平、SSRI 加 CBT、CBT 為主、沒有整體的藥。",
+     sum:"晚安，明天見。"},
+ en:{story:"Tonight we covered nine disorders: autism, ADHD, schizophrenia, bipolar disorder, depression, panic, OCD, PTSD, and antisocial personality disorder.",
+     brain:"Brain keys: early overgrowth in autism, weak right inferior frontal lobe in ADHD, big ventricles and too much dopamine in schizophrenia, less gray matter in the ACC and hippocampus in bipolar disorder, an overactive default mode network in depression, GABA for anxiety, an overactive direct pathway in OCD, a small hippocampus in PTSD, and a small prefrontal cortex in ASPD.",
+     treat:"Treatment keys: ABA, Ritalin, D2 blockers, lithium, SSRIs, benzodiazepines, SSRIs plus CBT, CBT first, and no single drug for ASPD.",
+     sum:"Good night."}}
+];
+
+const PARTS=[["story","小故事","Story"],["brain","腦區與神經傳導物質","Brain"],["treat","治療","Treatment"],["sum","一句話總結","In one line"]];
+const list=document.getElementById("list"), st=document.getElementById("status"), vinfo=document.getElementById("voices");
+const cards=[];
+D.forEach((d,i)=>{
+  const el=document.createElement("section");el.className="st";el.tabIndex=0;
+  const h=document.createElement("h2");h.innerHTML=`<span class="n">第 ${i+1} 站</span>`;h.appendChild(document.createTextNode(d.t));el.appendChild(h);
+  PARTS.forEach(([k,lab])=>{const p=document.createElement("p");if(k==="sum")p.className="sum";
+    const s=document.createElement("span");s.className="k";s.textContent=lab;p.appendChild(s);p.appendChild(document.createTextNode(d.zh[k]));el.appendChild(p)});
+  const en=document.createElement("div");en.className="en";
+  PARTS.forEach(([k,,lab])=>{const p=document.createElement("p");const s=document.createElement("span");s.className="k";s.textContent=lab;p.appendChild(s);p.appendChild(document.createTextNode(d.en[k]));en.appendChild(p)});
+  el.appendChild(en);
+  el.addEventListener("click",()=>start(i));
+  el.addEventListener("keydown",e=>{if(e.key==="Enter")start(i)});
+  list.appendChild(el);cards.push(el);
+});
+
+const S=window.speechSynthesis;
+let voices=[],cur=-1,playing=false,token=0,lock=null;
+let lang=pref("lang","both"), rate=+pref("rate","1");
+function pref(k,dft){try{return localStorage.getItem("ch16l-"+k)||dft}catch(e){return dft}}
+function save(k,v){try{localStorage.setItem("ch16l-"+k,v)}catch(e){}}
+
+function norm(l){return (l||"").replace("_","-").toLowerCase()}
+function pick(which){
+  const order=which==="zh"?["zh-tw","cmn-hant-tw","zh-hant","zh-hk","yue-hant-hk","zh-cn","cmn-hans-cn","zh"]:["en-us","en-gb","en-au","en-ca","en"];
+  for(const p of order){const v=voices.find(v=>norm(v.lang).startsWith(p));if(v)return v}
+  return null}
+function showVoices(){
+  if(!S){vinfo.textContent="這個瀏覽器不支援朗讀，請改用 Chrome 或 Safari。";return}
+  voices=S.getVoices();if(!voices.length){vinfo.textContent="還沒讀到聲音清單，會用系統預設聲音。";return}
+  const z=pick("zh"),e=pick("en");
+  vinfo.textContent=`中文聲音：${z?z.name+"（"+z.lang+"）":"找不到中文聲音，改用系統預設"}；英文聲音：${e?e.name+"（"+e.lang+"）":"找不到英文聲音，改用系統預設"}`;
+}
+if(S){showVoices();if("onvoiceschanged" in S)S.onvoiceschanged=showVoices;setTimeout(showVoices,800)}
+
+// 一句一句念，避免某些瀏覽器長句念到一半停住
+function chunks(text,which){
+  const re=which==="zh"?/[^。！？；]+[。！？；]?/g:/[^.!?;]+[.!?;]?/g;
+  return (text.match(re)||[text]).map(s=>s.trim()).filter(Boolean)}
+function sayOne(text,which,my){return new Promise(res=>{
+  if(my!==token)return res();
+  const u=new SpeechSynthesisUtterance(text);const v=pick(which);
+  if(v)u.voice=v;u.lang=v?v.lang.replace("_","-"):(which==="zh"?"zh-TW":"en-US");
+  u.rate=which==="en"?Math.max(.7,rate*.95):rate;
+  let done=false;const fin=()=>{if(!done){done=true;clearTimeout(guard);res()}};
+  const guard=setTimeout(fin,Math.max(15000,text.length*(which==="zh"?600:150)/rate));
+  u.onend=fin;u.onerror=fin;S.speak(u)})}
+async function say(text,which,my){for(const c of chunks(text,which)){if(my!==token)return;await sayOne(c,which,my)}}
+
+async function wakeOn(){try{if("wakeLock" in navigator&&!lock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}catch(e){lock=null}}
+async function wakeOff(){try{if(lock){await lock.release()}}catch(e){}lock=null}
+document.addEventListener("visibilitychange",()=>{if(playing&&document.visibilityState==="visible")wakeOn()});
+
+function mark(i){cards.forEach((c,k)=>c.classList.toggle("on",k===i));
+  if(cards[i])cards[i].scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+function pauseBtn(){document.getElementById("pause").textContent=playing?"⏸ 暫停":"▶ 繼續"}
+
+async function start(i){
+  if(!S){st.textContent="這個瀏覽器不支援朗讀，請改用 Chrome 或 Safari。";return}
+  S.cancel();const my=++token;playing=true;pauseBtn();
+  if(!voices.length)voices=S.getVoices();
+  wakeOn();
+  for(cur=i;cur<D.length;cur++){
+    if(my!==token)return;mark(cur);const d=D[cur];
+    st.textContent=`正在念第 ${cur+1} / ${D.length} 站：${d.t}`;
+    if(lang!=="en"){for(const [k] of PARTS){await say(d.zh[k],"zh",my);if(my!==token)return}}
+    if(lang!=="zh"){for(const [k] of PARTS){await say(d.en[k],"en",my);if(my!==token)return}}
+    await new Promise(r=>setTimeout(r,700));
+  }
+  if(my!==token)return;
+  playing=false;cur=-1;pauseBtn();document.getElementById("pause").textContent="▶ 從頭";
+  cards.forEach(c=>c.classList.remove("on"));
+  st.textContent="第 16 章播完了，已經自己停下。晚安。";wakeOff();
+}
+function stop(){token++;S&&S.cancel();playing=false;pauseBtn();st.textContent=cur>=0?`暫停在第 ${cur+1} 站`:"已停止";wakeOff()}
+
+document.getElementById("sleep").onclick=()=>start(0);
+document.getElementById("pause").onclick=()=>{if(playing)stop();else start(cur<0?0:cur)};
+document.getElementById("next").onclick=()=>start(Math.min(D.length-1,cur+1));
+document.getElementById("prev").onclick=()=>start(Math.max(0,cur-1));
+function setGroup(row,attr,val){document.querySelectorAll(`#${row} button`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr]===String(val))))}
+setGroup("langRow","lang",lang);setGroup("rateRow","rate",rate);
+document.querySelectorAll("#langRow button").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;save("lang",lang);setGroup("langRow","lang",lang);if(playing)start(cur)});
+document.querySelectorAll("#rateRow button").forEach(b=>b.onclick=()=>{rate=+b.dataset.rate;save("rate",String(rate));setGroup("rateRow","rate",rate);if(playing)start(cur)});
+</script>
+</body>
+</html>

@@ -100,6 +100,7 @@ function home(){
   const wrong = load(KEY_WRONG, []).filter(id => BY_ID[id]);
   let h = `<h1>PSYC 4 期末模擬考</h1>
   <p class="sub">Ch11–16 混合，每天一份 30 題。選完立刻看對錯和解析。</p>
+  <a class="big" href="ch16-listen.html" style="text-decoration:none">🌙 Ch16 睡前聽<small>精神病理學 9 種疾病，中文故事接英文，自動朗讀</small></a>
   <button class="big primary" id="retake" ${wrong.length ? "" : "disabled"}>錯題重考<small>${wrong.length ? `目前 ${wrong.length} 題，答對就從清單移除` : "目前沒有錯題"}</small></button>
   <div class="grid">`;
   for(let d=1; d<=8; d++){
