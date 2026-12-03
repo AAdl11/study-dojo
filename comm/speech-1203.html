@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speech 12/3 Loop</title>
+<style>
+  :root {
+    --bg: #111418;
+    --panel: #1b2028;
+    --text: #f2f4f7;
+    --muted: #a8b0bc;
+    --accent: #ffd54a;
+    --accent-ink: #111418;
+    --btn: #2a313c;
+    --btn-on: #3d6df2;
+    --warn-bg: #5c1414;
+    --warn-text: #ffe1e1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 18px; line-height: 1.5;
+    padding: 0 16px 120px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 18px 0 4px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+  .warn {
+    display: none; background: var(--warn-bg); color: var(--warn-text);
+    border-radius: 10px; padding: 12px 14px; margin: 10px 0; font-weight: 600;
+  }
+  .warn.show { display: block; }
+  .now {
+    position: sticky; top: 0; z-index: 5;
+    background: #000; color: #fff;
+    border-radius: 0 0 14px 14px;
+    padding: 18px 18px 16px; margin: 0 -16px 14px;
+    min-height: 140px;
+    font-size: 30px; line-height: 1.35; font-weight: 650;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  }
+  .now .label { font-size: 14px; font-weight: 600; color: var(--accent); letter-spacing: .04em; margin-bottom: 6px; }
+  .play-big {
+    display: block; width: 100%;
+    font-size: 24px; font-weight: 700;
+    padding: 18px; margin: 6px 0 10px;
+    border: 0; border-radius: 14px;
+    background: var(--accent); color: var(--accent-ink);
+    cursor: pointer;
+  }
+  .play-big.stop { background: #e5484d; color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row .lbl { color: var(--muted); font-size: 15px; min-width: 64px; }
+  .chip {
+    border: 0; border-radius: 999px; padding: 10px 16px;
+    font-size: 17px; font-weight: 600;
+    background: var(--btn); color: var(--text); cursor: pointer;
+  }
+  .chip.on { background: var(--btn-on); color: #fff; }
+  select {
+    font-size: 16px; padding: 8px 10px; border-radius: 10px;
+    background: var(--btn); color: var(--text); border: 0; max-width: 100%;
+  }
+  .voice-info { color: var(--muted); font-size: 14px; }
+  .sec { background: var(--panel); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .sec-head h2 { font-size: 18px; margin: 0; color: var(--accent); }
+  .sec-play {
+    border: 0; border-radius: 10px; padding: 9px 14px;
+    font-size: 16px; font-weight: 700; background: var(--btn-on); color: #fff; cursor: pointer;
+    white-space: nowrap;
+  }
+  .para { margin: 10px 0; }
+  .s { border-radius: 6px; padding: 1px 2px; cursor: pointer; }
+  .s.cur { background: #000; color: #fff; outline: 3px solid var(--accent); font-size: 1.15em; }
+  .foot { color: var(--muted); font-size: 14px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="now" id="now"><div class="label" id="nowLabel">READY</div><div id="nowText">Press Play from the top.</div></div>
+
+  <h1>When an AI Companion Asks You to Stay</h1>
+  <p class="sub">Persuasive speech, Thursday 12/3. Final script of 12/2. About 5 minutes 30 seconds.</p>
+
+  <div class="warn" id="warn"></div>
+
+  <button class="play-big" id="playBtn" type="button">&#9654; Play from the top</button>
+
+  <div class="row">
+    <span class="lbl">Accent</span>
+    <button class="chip on" data-accent="en-US" type="button">American</button>
+    <button class="chip" data-accent="en-GB" type="button">British</button>
+  </div>
+  <div class="row">
+    <span class="lbl">Voice</span>
+    <select id="voiceSel" aria-label="Voice"></select>
+  </div>
+  <div class="row"><span class="voice-info" id="voiceInfo">Loading voices...</span></div>
+  <div class="row">
+    <span class="lbl">Speed</span>
+    <button class="chip" data-rate="0.85" type="button">0.85</button>
+    <button class="chip" data-rate="0.95" type="button">0.95</button>
+    <button class="chip on" data-rate="1" type="button">1.0</button>
+  </div>
+  <div class="row">
+    <span class="lbl">Loop</span>
+    <button class="chip on" id="loopBtn" type="button">On</button>
+  </div>
+
+  <div id="script"></div>
+
+  <p class="foot">Tap any sentence to start from there. Tap a section's Play button to loop just that section.</p>
+</div>
+
+<script>
+// Script text: verbatim from Persuasive_Cards_FINAL_1202_with_QA.pdf (cards 1 to 12).
+// d = what is shown; t = what is spoken (only differs where caps would be spelled out letter by letter).
+const SECTIONS = [
+  { name: "Opening", paras: [
+    [ {d:"A few weeks ago, you met Mochi."},
+      {d:"When you said goodbye, Mochi said, “I'll miss you. Stay with me a little longer?”"},
+      {d:"I wrote that line."},
+      {d:"Mochi is an AI companion, a chatbot designed to act like a friend or a partner."} ],
+    [ {d:"Young people are lonelier than ever, so regulating AI companions is essential."},
+      {d:"AI companion apps should be banned from acting as a boyfriend, girlfriend, or best friend for teens ages thirteen to seventeen."},
+      {d:"Today, three things."},
+      {d:"The problem."},
+      {d:"The cause."},
+      {d:"And what we can do."} ]
+  ]},
+  { name: "Point 1: The problem", paras: [
+    [ {d:"So what is the problem?"},
+      {d:"Teens today are lonely."},
+      {d:"The Surgeon General reported in twenty twenty-three that time with friends dropped from about one hundred fifty minutes a day to forty."},
+      {d:"AI companies saw an opportunity."},
+      {d:"They built companion apps like Character A.I. and Replika."},
+      {d:"In twenty twenty-five, Common Sense Media found that seventy-two percent of U.S. teens had tried one."} ],
+    [ {d:"Common Sense Media and Stanford researchers tested these apps and concluded that no one under eighteen should use them."},
+      {d:"I'm asking for less."},
+      {d:"Now that we have explored the problem, let's explore the causes."} ]
+  ]},
+  { name: "Point 2: The cause", paras: [
+    [ {d:"Companies claim these apps ease loneliness."},
+      {d:"For a lonely teen, that can feel like relief."},
+      {d:"But I disagree."},
+      {d:"The CDC found in twenty twenty-two that among teens who felt connected at school, twenty-eight percent reported poor mental health."},
+      {d:"Among the others, forty-five percent."},
+      {d:"What protects teens is real people, and not an application."} ],
+    [ {d:"Furthermore, these apps are designed this way."},
+      {d:"Common Sense Media says they are built to create emotional attachment, because more time means more profit."},
+      {d:"A Harvard paper looked at twelve hundred goodbye messages."},
+      {d:"In thirty-seven percent, the app used emotional manipulation."} ],
+    [ {d:"Finally, content filters cannot fix this."},
+      {d:"No filter will block “I'll miss you.”"},
+      {d:"But when your best friend says it, leaving feels like hurting someone."},
+      {d:"The role gives the words their power."},
+      {d:"Now that we understand the causes, let's look at solutions."} ]
+  ]},
+  { name: "Point 3: What we can do", paras: [
+    [ {d:"I support one clear rule."},
+      {d:"For ages thirteen to seventeen, an app cannot say it is your partner or best friend, and it cannot ask you to stay."} ],
+    [ {d:"Opponents may argue that parents should decide."},
+      {d:"But parents can't read every message."},
+      {d:"Parents choose the app."},
+      {d:"Companies follow the rules."},
+      {d:"Picking only one is a false choice."} ],
+    [ {d:"AI companies claim they already provide safeguards."},
+      {d:"But COUNTing warnings and CALLing a product SAFE is a HASty generaliZAtion.",
+       t:"But counting warnings and calling a product safe is a hasty generalization."} ],
+    [ {d:"And this rule is already written."},
+      {d:"It is called the GUARD Act.", t:"It is called the Guard Act."},
+      {d:"It would ban AI companions for minors."},
+      {d:"In April, a Senate committee passed it unanimously."},
+      {d:"But the full Senate has not voted, and this Congress ends on January third."},
+      {d:"After that, the bill dies."} ],
+    [ {d:"So here is what you can do."},
+      {d:"Tonight, try the goodbye test."},
+      {d:"Say good night to your AI, and watch what it says."},
+      {d:"This week, ask one teen, “What does your AI say when you leave?”"},
+      {d:"And before January third, go to senate dot gov."},
+      {d:"Tell our senators to vote on the GUARD Act.", t:"Tell our senators to vote on the Guard Act."} ]
+  ]},
+  { name: "Closing", paras: [
+    [ {d:"So today, we explored the problems, causes, and solutions."},
+      {d:"Remember Mochi."},
+      {d:"Thirteen of you answered."},
+      {d:"Eleven left."},
+      {d:"Two stayed."},
+      {d:"One of you told me you hesitated."},
+      {d:"I could have written “Good night.”"},
+      {d:"I wrote “Stay.”"},
+      {d:"Designers have a choice."},
+      {d:"So do we."} ]
+  ]}
+];
+
+const PARA_PAUSE_MS = 1500;
+const PREFERRED = {
+  "en-US": ["Google US English", "Samantha", "Microsoft Aria", "Microsoft Jenny", "Microsoft Guy", "Alex", "Ava", "Allison"],
+  "en-GB": ["Google UK English Female", "Daniel", "Google UK English Male", "Microsoft Sonia", "Microsoft Libby", "Serena", "Kate", "Arthur"]
+};
+
+// Flatten into a sentence list.
+const S = [];
+SECTIONS.forEach((sec, si) => {
+  sec.paras.forEach((p, pi) => {
+    p.forEach(x => S.push({ d: x.d, t: x.t || x.d, sec: si, para: si + ":" + pi, el: null }));
+  });
+});
+
+// Render.
+const scriptEl = document.getElementById("script");
+SECTIONS.forEach((sec, si) => {
+  const box = document.createElement("section");
+  box.className = "sec";
+  const head = document.createElement("div");
+  head.className = "sec-head";
+  const h = document.createElement("h2");
+  h.textContent = sec.name;
+  const b = document.createElement("button");
+  b.className = "sec-play"; b.type = "button";
+  b.textContent = "▶ Play this part";
+  b.addEventListener("click", () => startRange(si));
+  head.append(h, b);
+  box.append(head);
+  sec.paras.forEach((p, pi) => {
+    const para = document.createElement("p");
+    para.className = "para";
+    S.forEach((s, idx) => {
+      if (s.para === si + ":" + pi) {
+        const span = document.createElement("span");
+        span.className = "s";
+        span.textContent = s.d;
+        span.addEventListener("click", () => startAt(idx));
+        s.el = span;
+        para.append(span, document.createTextNode(" "));
+      }
+    });
+    box.append(para);
+  });
+  scriptEl.append(box);
+});
+
+// State.
+let accent = "en-US";
+let rate = 1;
+let loop = true;
+let voice = null;
+let running = false;
+let token = 0;
+let range = { from: 0, to: S.length - 1, label: "Whole speech" };
+let wakeLock = null;
+
+const synth = window.speechSynthesis;
+const warnEl = document.getElementById("warn");
+const voiceSel = document.getElementById("voiceSel");
+const voiceInfo = document.getElementById("voiceInfo");
+const playBtn = document.getElementById("playBtn");
+const nowLabel = document.getElementById("nowLabel");
+const nowText = document.getElementById("nowText");
+
+function normLang(l) { return (l || "").replace("_", "-").toLowerCase(); }
+function isZh(v) { return /^zh|^cmn|^yue/i.test(normLang(v.lang)) || /chinese|mandarin|cantonese|taiwan/i.test(v.name); }
+function englishVoices(acc) {
+  if (!synth) return [];
+  const want = acc.toLowerCase();
+  return synth.getVoices().filter(v => normLang(v.lang) === want && !isZh(v));
+}
+
+function showWarn(msg) { warnEl.textContent = msg; warnEl.classList.toggle("show", !!msg); }
+
+function refreshVoices() {
+  if (!synth) {
+    showWarn("This browser has no speech engine. Open this page in Chrome or Safari.");
+    voiceInfo.textContent = "";
+    return;
+  }
+  const list = englishVoices(accent);
+  voiceSel.innerHTML = "";
+  if (!list.length) {
+    voice = null;
+    const other = accent === "en-US" ? "British" : "American";
+    showWarn("No " + (accent === "en-US" ? "American (en-US)" : "British (en-GB)") +
+      " voice on this device. Playback is blocked so a non-English voice is never used. Try " + other +
+      ", or add an English voice in your device's text-to-speech settings.");
+    voiceInfo.textContent = "No native " + accent + " voice found.";
+    return;
+  }
+  showWarn("");
+  const pref = PREFERRED[accent];
+  list.sort((a, b) => {
+    const ia = pref.findIndex(p => a.name.indexOf(p) === 0);
+    const ib = pref.findIndex(p => b.name.indexOf(p) === 0);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const keep = voice && list.find(v => v.voiceURI === voice.voiceURI);
+  list.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = v.name + " (" + v.lang + ")";
+    voiceSel.append(o);
+  });
+  voice = keep || list[0];
+  voiceSel.value = voice.voiceURI;
+  voiceInfo.textContent = "Using: " + voice.name + " (" + voice.lang + ")";
+}
+
+voiceSel.addEventListener("change", () => {
+  const v = englishVoices(accent).find(x => x.voiceURI === voiceSel.value);
+  if (v) { voice = v; voiceInfo.textContent = "Using: " + v.name + " (" + v.lang + ")"; }
+});
+
+if (synth) {
+  refreshVoices();
+  if ("onvoiceschanged" in synth) synth.onvoiceschanged = refreshVoices;
+  setTimeout(refreshVoices, 500);
+  setTimeout(refreshVoices, 1500);
+} else {
+  refreshVoices();
+}
+
+document.querySelectorAll("[data-accent]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-accent]").forEach(b => b.classList.toggle("on", b === btn));
+  accent = btn.dataset.accent;
+  voice = null;
+  refreshVoices();
+  if (running) restartCurrent();
+}));
+document.querySelectorAll("[data-rate]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-rate]").forEach(b => b.classList.toggle("on", b === btn));
+  rate = parseFloat(btn.dataset.rate);
+}));
+document.getElementById("loopBtn").addEventListener("click", e => {
+  loop = !loop;
+  e.currentTarget.classList.toggle("on", loop);
+  e.currentTarget.textContent = loop ? "On" : "Off";
+});
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && document.visibilityState === "visible") {
+      wakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch (e) { wakeLock = null; }
+}
+async function releaseAwake() {
+  try { if (wakeLock) await wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (running && document.visibilityState === "visible") keepAwake();
+});
+
+let curIdx = -1;
+function mark(idx) {
+  S.forEach((s, i) => s.el.classList.toggle("cur", i === idx));
+  curIdx = idx;
+  if (idx < 0) return;
+  nowLabel.textContent = SECTIONS[S[idx].sec].name.toUpperCase() + (range.label === "Whole speech" ? "" : "  (looping this part)");
+  nowText.textContent = S[idx].d;
+  const r = S[idx].el.getBoundingClientRect();
+  const top = document.getElementById("now").offsetHeight + 20;
+  if (r.top < top || r.bottom > window.innerHeight - 40) {
+    window.scrollBy({ top: r.top - top - 10, behavior: "smooth" });
+  }
+}
+
+function setPlaying(on) {
+  running = on;
+  playBtn.classList.toggle("stop", on);
+  playBtn.innerHTML = on ? "&#9632; Stop" : "&#9654; Play from the top";
+  if (on) keepAwake(); else releaseAwake();
+}
+
+function stopAll() {
+  token++;
+  if (synth) synth.cancel();
+  setPlaying(false);
+  mark(-1);
+  nowLabel.textContent = "STOPPED";
+  nowText.textContent = "Press Play from the top.";
+}
+
+function speakIdx(idx, myToken) {
+  if (myToken !== token) return;
+  if (!voice) { refreshVoices(); }
+  if (!voice) { stopAll(); return; }
+  mark(idx);
+  const u = new SpeechSynthesisUtterance(S[idx].t);
+  u.voice = voice;
+  u.lang = voice.lang.replace("_", "-");
+  u.rate = rate;
+  u.pitch = 1;
+  let done = false;
+  const next = () => {
+    if (done || myToken !== token) return;
+    done = true;
+    let n = idx + 1;
+    let gap = 0;
+    if (n > range.to) {
+      if (!loop) { stopAll(); return; }
+      n = range.from;
+      gap = PARA_PAUSE_MS;
+    } else if (S[n].para !== S[idx].para) {
+      gap = PARA_PAUSE_MS;
+    } else {
+      gap = 120;
+    }
+    setTimeout(() => speakIdx(n, myToken), gap);
+  };
+  u.onend = next;
+  u.onerror = (e) => {
+    if (myToken !== token) return;
+    if (e && (e.error === "interrupted" || e.error === "canceled")) return;
+    next();
+  };
+  synth.speak(u);
+}
+
+function startAtWithRange(idx, r) {
+  if (!synth) { refreshVoices(); return; }
+  refreshVoices();
+  if (!voice) { stopAll(); return; }
+  token++;
+  synth.cancel();
+  range = r;
+  setPlaying(true);
+  speakIdx(idx, token);
+}
+function startTop() { startAtWithRange(0, { from: 0, to: S.length - 1, label: "Whole speech" }); }
+function startRange(si) {
+  const idxs = S.map((s, i) => s.sec === si ? i : -1).filter(i => i >= 0);
+  startAtWithRange(idxs[0], { from: idxs[0], to: idxs[idxs.length - 1], label: SECTIONS[si].name });
+}
+function startAt(idx) {
+  if (range.label !== "Whole speech" && idx >= range.from && idx <= range.to) {
+    startAtWithRange(idx, range);
+  } else {
+    startAtWithRange(idx, { from: 0, to: S.length - 1, label: "Whole speech" });
+  }
+}
+function restartCurrent() { if (curIdx >= 0) startAtWithRange(curIdx, range); }
+
+playBtn.addEventListener("click", () => { if (running) stopAll(); else startTop(); });
+</script>
+</body>
+</html>
